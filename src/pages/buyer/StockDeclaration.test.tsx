@@ -196,7 +196,8 @@ describe('Buyer StockDeclaration flow (Phase 7.1)', () => {
     expect(postCalled).toBe(false)
 
     await user.clear(locationInput)
-    await user.type(locationInput, 'ক'.repeat(161))
+    await user.click(locationInput)
+    await user.paste('ক'.repeat(161))
     await user.click(submitBtn)
     expect(
       await screen.findByText(/সংরক্ষণ স্থানের বিবরণ সর্বোচ্চ ১৬০ অক্ষরের মধ্যে হতে হবে।/),
@@ -359,5 +360,112 @@ describe('Buyer StockDeclaration flow (Phase 7.1)', () => {
     expect(screen.getByLabelText('Storage location / facility')).toBeInTheDocument()
     expect(screen.getByLabelText('Expected release date')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save stock declaration' })).toBeInTheDocument()
+  })
+
+  it('handles loading state, submit-disabled loading state, strict purpose options, empty/unexpected/403 responses, and missing route param', async () => {
+    // Missing route param renders invalid ID without network fetch
+    const missingParamQueryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const missingParamView = render(
+      <QueryClientProvider client={missingParamQueryClient}>
+        <AuthProvider>
+          <MemoryRouter initialEntries={['/buyer/lots/declare-stock']}>
+            <Routes>
+              <Route
+                path="/buyer/lots/declare-stock"
+                element={
+                  <ProtectedRoute allowedRoles={['buyer']}>
+                    <StockDeclaration />
+                  </ProtectedRoute>
+                }
+              />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByRole('heading', { name: 'লট আইডি সঠিক নয়' })).toBeInTheDocument()
+    missingParamView.unmount()
+
+    // Initial loading skeleton, then empty array => not found
+    server.use(
+      http.get(apiUrl(ENDPOINTS.inventory.lots), async () => {
+        await delay(80)
+        return HttpResponse.json([])
+      }),
+    )
+    const emptyView = renderStockDeclaration('lot-002')
+    expect(await screen.findByText('লটের তথ্য লোড হচ্ছে…')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true')
+    expect(await screen.findByRole('heading', { name: 'লটটি পাওয়া যায়নি' })).toBeInTheDocument()
+    emptyView.unmount()
+
+    // Unexpected non-array API response
+    server.use(
+      http.get(apiUrl(ENDPOINTS.inventory.lots), () => HttpResponse.json({ unexpected: true })),
+    )
+    const unexpectedView = renderStockDeclaration('lot-002')
+    expect(await screen.findByRole('heading', { name: 'তথ্য লোড করা যায়নি' })).toBeInTheDocument()
+    unexpectedView.unmount()
+
+    // 403 on GET /inventory/lots
+    server.use(
+      http.get(apiUrl(ENDPOINTS.inventory.lots), () =>
+        HttpResponse.json({ detail: 'Forbidden' }, { status: 403 }),
+      ),
+    )
+    const getForbiddenView = renderStockDeclaration('lot-002')
+    expect(await screen.findByRole('heading', { name: 'প্রবেশাধিকার নেই' })).toBeInTheDocument()
+    getForbiddenView.unmount()
+
+    // Strict purpose options, submit button disabled while pending, and 403 on POST declaration
+    const futureDate = new Date(Date.now() + 5 * 86400 * 1000).toISOString().slice(0, 10)
+    server.use(
+      http.get(apiUrl(ENDPOINTS.inventory.lots), () => HttpResponse.json(MOCK_LOTS)),
+      http.post(apiUrl('/inventory/lots/:lotId/declaration'), async () => {
+        await delay(90)
+        return HttpResponse.json({ detail: 'This lot belongs to another buyer' }, { status: 403 })
+      }),
+    )
+
+    const user = userEvent.setup()
+    renderStockDeclaration('lot-custom-002')
+
+    // Verify missing lot-custom-002 cleanly first when server returns MOCK_LOTS without it
+    expect(await screen.findByRole('heading', { name: 'লটটি পাওয়া যায়নি' })).toBeInTheDocument()
+
+    // Now return undeclared custom route lot ID
+    server.use(
+      http.get(apiUrl(ENDPOINTS.inventory.lots), () =>
+        HttpResponse.json([{ ...MOCK_LOTS[1], id: 'lot-custom-99' }]),
+      ),
+    )
+    const customView = renderStockDeclaration('lot-custom-99')
+    const purposeSelect = (await screen.findAllByLabelText('মজুতের উদ্দেশ্য'))[0] as HTMLSelectElement
+    expect(Array.from(purposeSelect.options).map((o) => o.value)).toEqual([
+      'storage',
+      'resale',
+      'wholesale',
+      'processing',
+      'other',
+    ])
+    expect(screen.getByRole('heading', { name: 'lot-custom-99' })).toBeInTheDocument()
+
+    const locationInput = screen.getByLabelText('সংরক্ষণ বা গুদামের স্থান')
+    const dateInput = screen.getByLabelText('প্রত্যাশিত ছাড়ের তারিখ')
+    const submitBtn = screen.getByRole('button', { name: 'মজুত ঘোষণা সংরক্ষণ করুন' })
+
+    await user.type(locationInput, 'নতুন গুদাম ঘর')
+    await user.type(dateInput, futureDate)
+    await user.click(submitBtn)
+
+    await waitFor(() => {
+      expect(submitBtn).toBeDisabled()
+      expect(submitBtn).toHaveTextContent('সংরক্ষণ করা হচ্ছে…')
+    })
+
+    expect(
+      await screen.findByText('এই লটের ঘোষণা জমা দেওয়ার অনুমতি আপনার অ্যাকাউন্টের নেই।'),
+    ).toBeInTheDocument()
+    customView.unmount()
   })
 })

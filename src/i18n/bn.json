@@ -343,7 +343,45 @@
     "buyerLots": {
       "eyebrow": "ক্রেতা পোর্টাল · মজুত ব্যবস্থাপনা",
       "title": "যাচাইকৃত মজুত ও লট",
-      "subtitle": "মজুতের ঘোষণা দিন এবং ছাড় বা ক্ষতির তথ্য অডিট লগে নথিভুক্ত করুন।"
+      "subtitle": "মজুতের ঘোষণা দিন এবং ছাড় বা ক্ষতির তথ্য অডিট লগে নথিভুক্ত করুন।",
+      "refreshList": "তালিকা রিফ্রেশ করুন",
+      "goToPending": "অপেক্ষমাণ নিশ্চিতকরণ",
+      "countSummary": "মোট {{count}}টি যাচাইকৃত ইনভেন্টরি লট",
+      "loading": "আপনার যাচাইকৃত মজুত ও লটের তালিকা লোড হচ্ছে…",
+      "errorMessage": "মজুত ও লটের তালিকা লোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।",
+      "unauthorizedTitle": "প্রবেশাধিকার নেই",
+      "unauthorizedBody": "ক্রেতার মজুত ও লটের তালিকা দেখার অনুমতি আপনার অ্যাকাউন্টের নেই।",
+      "emptyTitle": "এখনো কোনো যাচাইকৃত মজুত লট নেই",
+      "emptyBody": "অপেক্ষমাণ বিক্রয় অনুরোধ নিশ্চিত করার পর এখানে আপনার যাচাইকৃত ইনভেন্টরি লট দেখা যাবে।",
+      "lotIdLabel": "লট আইডি",
+      "farmerLabel": "কৃষক",
+      "cropLabel": "ফসল",
+      "originalQuantityLabel": "মূল নিশ্চিত পরিমাণ",
+      "remainingQuantityLabel": "বর্তমান অবশিষ্ট মজুত",
+      "declarationStatusLabel": "মজুত ঘোষণার অবস্থা",
+      "releaseStatusLabel": "ছাড়ের অবস্থা",
+      "purposeLabel": "ঘোষিত উদ্দেশ্য",
+      "storageLocationLabel": "সংরক্ষণ স্থান",
+      "saleDateLabel": "বিক্রির তারিখ",
+      "createdAtLabel": "লট তৈরির সময়",
+      "expectedReleaseDateLabel": "প্রত্যাশিত ছাড়ের তারিখ",
+      "unitKg": "কেজি",
+      "unavailable": "তথ্য পাওয়া যায়নি",
+      "declareStockAction": "মজুতের ঘোষণা দিন",
+      "recordReleaseAction": "মজুত ছাড়",
+      "detailsUnavailableNote": "পৃথক লট বিবরণ পাতা ও একক-লট এন্ডপয়েন্ট এখনো ব্যাকএন্ড/রাউটে যুক্ত হয়নি।",
+      "invalidLotNote": "এই লট আইডির ফরম্যাট সঠিক নয়; তাই কার্যক্রম বন্ধ রাখা হয়েছে।",
+      "declarationStatuses": {
+        "declared": "ঘোষিত",
+        "pending_declaration": "ঘোষণা বাকি"
+      },
+      "releaseStatuses": {
+        "declaration_required": "ঘোষণা প্রয়োজন",
+        "ready_for_release": "ছাড়যোগ্য",
+        "partially_released": "আংশিক ছাড়কৃত",
+        "fully_released": "সম্পূর্ণ ছাড়কৃত",
+        "unknown": "অজানা অবস্থা"
+      }
     },
     "buyerStockDeclaration": {
       "eyebrow": "ক্রেতা পোর্টাল · মজুত ঘোষণা",

@@ -558,6 +558,35 @@ td small { margin-top: 3px; color: #9aa39a; font-size: 9px; }
   .pending-lot-actions { flex-direction: column-reverse; align-items: stretch; }
 }
 
+/* Phase 7.3 Buyer Inventory Lots List */
+.buyer-lots-page { display: flex; flex-direction: column; gap: 16px; }
+.buyer-lots-header-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.buyer-lots-list-card { min-width: 0; }
+.buyer-lots-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.buyer-lot-card { display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid #e2e8df; border-radius: 10px; background: #fcfdf9; min-width: 0; }
+.buyer-lot-card .pending-lot-header { flex-wrap: wrap; }
+.buyer-lot-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.buyer-lot-footer { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+.buyer-lot-note, .buyer-lot-details-note { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.buyer-lot-note svg { flex: 0 0 auto; margin-top: 2px; }
+
+@media (max-width: 767px) {
+  .buyer-lots-grid { grid-template-columns: 1fr; }
+  .buyer-lot-badges { justify-content: flex-start; }
+}
+
+@media (max-width: 620px) {
+  .buyer-lots-page .welcome-row { flex-direction: column; align-items: stretch; }
+  .buyer-lots-header-actions { flex-direction: column; align-items: stretch; }
+  .buyer-lots-page .welcome-row .button {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 13.5px;
+  }
+}
+
 /* Phase 7.1 Buyer Stock Declaration */
 .stock-declaration-page { display: flex; flex-direction: column; gap: 16px; }
 .stock-declaration-form-card, .stock-declared-card { display: flex; flex-direction: column; gap: 14px; }

@@ -229,10 +229,15 @@ export const apiClient = {
       body: JSON.stringify({ confirm: false, reason } satisfies ConfirmationPayload),
     }),
 
-  getLots: (signalOrContext?: AbortSignal | { signal?: AbortSignal }): Promise<Lot[]> =>
-    apiRequest<Lot[]>(ENDPOINTS.inventory.lots, {
+  getLots: async (signalOrContext?: AbortSignal | { signal?: AbortSignal }): Promise<Lot[]> => {
+    const lots = await apiRequest<Lot[]>(ENDPOINTS.inventory.lots, {
       signal: resolveAbortSignal(signalOrContext),
-    }),
+    })
+    if (!Array.isArray(lots)) {
+      throw new ApiError('Unexpected inventory lots response', { status: 500 })
+    }
+    return lots
+  },
 
   /**
    * Backend does not expose GET /inventory/lots/{lotId}; retrieves collection via GET /inventory/lots
@@ -245,6 +250,9 @@ export const apiClient = {
     const lots = await apiRequest<Lot[]>(ENDPOINTS.inventory.lots, {
       signal: resolveAbortSignal(signalOrContext),
     })
+    if (!Array.isArray(lots)) {
+      throw new ApiError('Unexpected inventory lots response', { status: 500 })
+    }
     const match = lots.find((lot) => lot.id === lotId)
     if (!match) {
       throw new ApiError('Lot not found', { status: 404 })

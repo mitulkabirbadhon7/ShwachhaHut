@@ -356,4 +356,99 @@ describe('Buyer Release flow (Phase 7.2)', () => {
     expect(screen.getByLabelText('Notes (optional)')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Record stock release' })).toBeInTheDocument()
   })
+
+  it('handles loading state, disabled submit button while loading, 403/500 API failures, missing route param, unexpected payload, and unavailable quantity', async () => {
+    // Missing route param renders invalid ID without network fetch
+    const missingParamQueryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const missingParamView = render(
+      <QueryClientProvider client={missingParamQueryClient}>
+        <AuthProvider>
+          <MemoryRouter initialEntries={['/buyer/lots/release']}>
+            <Routes>
+              <Route
+                path="/buyer/lots/release"
+                element={
+                  <ProtectedRoute allowedRoles={['buyer']}>
+                    <Release />
+                  </ProtectedRoute>
+                }
+              />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByRole('heading', { name: 'লট আইডি সঠিক নয়' })).toBeInTheDocument()
+    missingParamView.unmount()
+
+    // Initial loading skeleton -> unexpected non-array JSON
+    server.use(
+      http.get(apiUrl(ENDPOINTS.inventory.lots), async () => {
+        await delay(80)
+        return HttpResponse.json({ bad: true })
+      }),
+    )
+    const unexpectedView = renderRelease('lot-001')
+    expect(await screen.findByText('লট ও মজুতের তথ্য লোড হচ্ছে…')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true')
+    expect(await screen.findByRole('heading', { name: 'তথ্য লোড করা যায়নি' })).toBeInTheDocument()
+    unexpectedView.unmount()
+
+    // 403 and 500 responses on GET /inventory/lots
+    server.use(
+      http.get(apiUrl(ENDPOINTS.inventory.lots), () =>
+        HttpResponse.json({ detail: 'Forbidden' }, { status: 403 }),
+      ),
+    )
+    const getForbiddenView = renderRelease('lot-001')
+    expect(await screen.findByRole('heading', { name: 'প্রবেশাধিকার নেই' })).toBeInTheDocument()
+    getForbiddenView.unmount()
+
+    server.use(
+      http.get(apiUrl(ENDPOINTS.inventory.lots), () =>
+        HttpResponse.json({ detail: 'Internal error' }, { status: 500 }),
+      ),
+    )
+    const getServerErrorView = renderRelease('lot-001')
+    expect(await screen.findByRole('heading', { name: 'তথ্য লোড করা যায়নি' })).toBeInTheDocument()
+    getServerErrorView.unmount()
+
+    // Unavailable / malformed remaining quantity safely blocks release without crashing
+    server.use(
+      http.get(apiUrl(ENDPOINTS.inventory.lots), () =>
+        HttpResponse.json([{ ...MOCK_LOTS[0], remaining_quantity_kg: 'not-a-number' }]),
+      ),
+    )
+    const unavailableQtyView = renderRelease('lot-001')
+    expect(await screen.findByRole('heading', { name: 'কোনো অবশিষ্ট মজুত নেই' })).toBeInTheDocument()
+    expect(screen.getAllByText('তথ্য পাওয়া যায়নি').length).toBeGreaterThanOrEqual(1)
+    unavailableQtyView.unmount()
+
+    // Submit button disabled + loading text while in-flight, followed by 403 on POST
+    server.use(
+      http.get(apiUrl(ENDPOINTS.inventory.lots), () => HttpResponse.json(MOCK_LOTS)),
+      http.post(apiUrl('/inventory/lots/:lotId/movements'), async () => {
+        await delay(90)
+        return HttpResponse.json({ detail: 'This lot belongs to another buyer' }, { status: 403 })
+      }),
+    )
+
+    const user = userEvent.setup()
+    renderRelease('lot-001')
+
+    const qtyInput = await screen.findByLabelText('ছাড়কৃত পরিমাণ (কেজি)')
+    const submitBtn = screen.getByRole('button', { name: 'মজুত ছাড় নথিভুক্ত করুন' })
+
+    await user.type(qtyInput, '15')
+    await user.click(submitBtn)
+
+    await waitFor(() => {
+      expect(submitBtn).toBeDisabled()
+      expect(submitBtn).toHaveTextContent('নথিভুক্ত হচ্ছে…')
+    })
+
+    expect(
+      await screen.findByText('এই লট থেকে মজুত ছাড় নথিভুক্ত করার অনুমতি আপনার অ্যাকাউন্টের নেই।'),
+    ).toBeInTheDocument()
+  })
 })

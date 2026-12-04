@@ -343,7 +343,45 @@
     "buyerLots": {
       "eyebrow": "Buyer portal · Inventory management",
       "title": "Verified inventory lots",
-      "subtitle": "Declare lot storage purpose and record stock releases or losses."
+      "subtitle": "Declare lot storage purpose and record stock releases or losses.",
+      "refreshList": "Refresh list",
+      "goToPending": "Pending confirmations",
+      "countSummary": "Total {{count}} verified inventory lots",
+      "loading": "Loading your verified inventory lots…",
+      "errorMessage": "Unable to load your inventory lots right now. Please try again.",
+      "unauthorizedTitle": "Access denied",
+      "unauthorizedBody": "Your account is not authorized to view buyer inventory lots.",
+      "emptyTitle": "No verified inventory lots yet",
+      "emptyBody": "Confirm pending farmer sales to create verified inventory lots here.",
+      "lotIdLabel": "Lot ID",
+      "farmerLabel": "Farmer",
+      "cropLabel": "Crop",
+      "originalQuantityLabel": "Confirmed quantity",
+      "remainingQuantityLabel": "Remaining stock",
+      "declarationStatusLabel": "Declaration status",
+      "releaseStatusLabel": "Release status",
+      "purposeLabel": "Declared purpose",
+      "storageLocationLabel": "Storage location",
+      "saleDateLabel": "Sale date",
+      "createdAtLabel": "Lot created at",
+      "expectedReleaseDateLabel": "Expected release date",
+      "unitKg": "kg",
+      "unavailable": "Unavailable",
+      "declareStockAction": "Declare stock",
+      "recordReleaseAction": "Record release",
+      "detailsUnavailableNote": "Dedicated buyer lot details route and single-lot endpoint are not yet available.",
+      "invalidLotNote": "This lot ID format is invalid; lifecycle actions are disabled.",
+      "declarationStatuses": {
+        "declared": "Declared",
+        "pending_declaration": "Declaration pending"
+      },
+      "releaseStatuses": {
+        "declaration_required": "Declaration required",
+        "ready_for_release": "Ready for release",
+        "partially_released": "Partially released",
+        "fully_released": "Fully released",
+        "unknown": "Unknown status"
+      }
     },
     "buyerStockDeclaration": {
       "eyebrow": "Buyer portal · Stock declaration",

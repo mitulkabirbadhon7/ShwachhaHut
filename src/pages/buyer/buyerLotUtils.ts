@@ -1,4 +1,6 @@
 import { normalizeDigits } from '../../auth/phone'
+import type { Lot } from '../../api/types'
+import { isValidLotRouteId } from '../farmer/lotStatus'
 
 export const MAX_MOVEMENT_NOTE_LENGTH = 1000
 
@@ -63,4 +65,60 @@ export function resolvePurposeLabel(purpose: string, t: (key: string) => string)
   const key = `pages.buyerStockDeclaration.purposes.${purpose}`
   const translated = t(key)
   return translated === key ? purpose : translated
+}
+
+export type BuyerLotReleaseStatus =
+  | 'declaration_required'
+  | 'ready_for_release'
+  | 'partially_released'
+  | 'fully_released'
+  | 'unknown'
+
+export interface BuyerLotLifecycleState {
+  isValidRouteId: boolean
+  isDeclared: boolean
+  canDeclare: boolean
+  canRelease: boolean
+  declarationStatus: 'declared' | 'pending_declaration'
+  releaseStatus: BuyerLotReleaseStatus
+  availableMilliKg: bigint | null
+  originalMilliKg: bigint | null
+}
+
+/**
+ * Derives UI action eligibility strictly from verified backend InventoryLot rules:
+ * - Declaration is allowed only while lot.purpose is null/empty.
+ * - Release is allowed only after declaration when remaining_quantity_kg > 0.
+ */
+export function deriveBuyerLotLifecycle(
+  lot: Pick<Lot, 'id' | 'purpose' | 'original_quantity_kg' | 'remaining_quantity_kg'>,
+): BuyerLotLifecycleState {
+  const validId = isValidLotRouteId(lot.id)
+  const isDeclared = Boolean(lot.purpose && lot.purpose.trim())
+  const availableMilliKg = toMilliKgBigInt(lot.remaining_quantity_kg)
+  const originalMilliKg = toMilliKgBigInt(lot.original_quantity_kg)
+
+  let releaseStatus: BuyerLotReleaseStatus = 'declaration_required'
+  if (isDeclared) {
+    if (availableMilliKg === null || originalMilliKg === null) {
+      releaseStatus = 'unknown'
+    } else if (availableMilliKg <= 0n) {
+      releaseStatus = 'fully_released'
+    } else if (availableMilliKg < originalMilliKg) {
+      releaseStatus = 'partially_released'
+    } else {
+      releaseStatus = 'ready_for_release'
+    }
+  }
+
+  return {
+    isValidRouteId: validId,
+    isDeclared,
+    canDeclare: validId && !isDeclared,
+    canRelease: validId && isDeclared && availableMilliKg !== null && availableMilliKg > 0n,
+    declarationStatus: isDeclared ? 'declared' : 'pending_declaration',
+    releaseStatus,
+    availableMilliKg,
+    originalMilliKg,
+  }
 }

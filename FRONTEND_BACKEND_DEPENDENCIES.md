@@ -42,3 +42,31 @@
 2. **No single-lot `GET /api/v1/inventory/lots/{lot_id}` endpoint (shared with Phase 7.1)**
    - **Observed backend state:** Still relies on `GET /api/v1/inventory/lots` collection lookup client-side; `POST /api/v1/inventory/lots/{lot_id}/movements` independently enforces `403` ownership, atomic `SELECT ... FOR UPDATE`, and conditional `UPDATE ... WHERE remaining_quantity_kg >= payload.quantity_kg` concurrency protection on the server.
 
+---
+
+## Phase 7.3 — Buyer Lots & Navigation (`/buyer/lots`)
+
+### Verified Backend Contracts (`backend/app/api.py`, `backend/app/schemas.py`, `backend/app/models.py`)
+
+| Capability | Endpoint | Auth / Role | Scope & Verified Fields | Frontend Usage |
+| --- | --- | --- | --- | --- |
+| List buyer inventory lots | `GET /api/v1/inventory/lots` | Bearer token (`buyer`) | Filtered to `InventoryLot.buyer_id == current_user.id`; exposes `id`, `transaction_id`, `buyer_id`, `crop`, `original_quantity_kg`, `remaining_quantity_kg`, `purpose`, `storage_location`, `expected_release_date`, `created_at` | `useLotsQuery` in `src/pages/buyer/Lots.tsx` |
+| Opportunistic sale lookup (optional enrichment) | `GET /api/v1/transactions` | Bearer token (`buyer`) | Filtered to `SaleTransaction.buyer_id == current_user.id`; provides `id`, `sale_date`, `status` matched by `lot.transaction_id` | `useTransactionsQuery` in `src/pages/buyer/Lots.tsx` |
+
+### Verified Lifecycle State Derivation (`deriveBuyerLotLifecycle`)
+
+- **Declaration pending (`lot.purpose === null`):** `POST /inventory/lots/{lot_id}/declaration` is permitted; `POST /inventory/lots/{lot_id}/movements` rejects with `409`. Frontend exposes **only** `Declare Stock` -> `/buyer/lots/:id/declare-stock`.
+- **Declared with positive stock (`lot.purpose !== null && remaining_quantity_kg > 0`):** Re-declaration is rejected with `409`; `POST /inventory/lots/{lot_id}/movements` is permitted. Shows `ready_for_release` when `remaining_quantity_kg === original_quantity_kg`, or `partially_released` when `0 < remaining_quantity_kg < original_quantity_kg`, and exposes **only** `Record Release` -> `/buyer/lots/:id/release`.
+- **Fully released (`lot.purpose !== null && remaining_quantity_kg === 0`):** Displays `fully_released` (`সম্পূর্ণ ছাড়কৃত`) and hides both `Declare Stock` and `Record Release`.
+
+### Observed Contract Gaps & Frontend Safeguards
+
+1. **Missing `farmer_name` on `InventoryLot` and `SaleResponse` (`backend/app/schemas.py`)**
+   - **Observed backend state:** `InventoryLot` does not include `farmer_name`, and `SaleResponse` serializes `farmer_id`, `buyer_id`, `crop`, `quantity_kg`, `price_per_kg`, `district`, `upazila`, `sale_date`, `status`, and `created_at` without `farmer_name`. (No phone numbers are exposed.)
+   - **Frontend handling:** Displays `transaction.farmer_name` only when returned by the backend (or mock fixtures); otherwise displays a localized unavailable fallback (`তথ্য পাওয়া যায়নি` / `Unavailable`) without inventing fake names.
+
+2. **No dedicated buyer lot details route (`/buyer/lots/:id`) or single-lot `GET /api/v1/inventory/lots/{lot_id}`**
+   - **Observed state:** Buyer routes in `src/App.tsx` cover `/buyer/pending`, `/buyer/lots`, `/buyer/lots/:id/declare-stock`, `/buyer/lots/:id/release`, and `/buyer/appeals`. No `/buyer/lots/:id` details route exists.
+   - **Frontend handling:** Per Phase 7.3 rules, no dead/fake "View details" button is rendered when no valid buyer details route exists; an explicit note informs the user instead.
+
+
