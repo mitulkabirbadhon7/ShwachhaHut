@@ -8,12 +8,14 @@ import { useAuth } from './auth/useAuth'
 import { RegisterPage } from './pages/AuthPages'
 import { LoginPage } from './pages/auth/Login'
 import { OnboardingPage } from './pages/auth/Onboarding'
-import { BuyerAppealsPage, BuyerLotsPage } from './pages/BuyerPages'
+import { BuyerLotsPage } from './pages/BuyerPages'
+import { Appeals as BuyerAppealsPage } from './pages/buyer/Appeals'
 import { Pending as BuyerPendingPage } from './pages/buyer/Pending'
 import { FarmerPricePage } from './pages/FarmerPages'
 import { FairPrice } from './pages/farmer/FairPrice'
 import { LotDetail } from './pages/farmer/LotDetail'
 import { Lots } from './pages/farmer/Lots'
+import { BulkUpload } from './pages/farmer/BulkUpload'
 import { SaleEntry } from './pages/farmer/SaleEntry'
 import { HomePage } from './pages/HomePage'
 import { DocsPage, PublicPage } from './pages/PublicPages'
@@ -41,6 +43,14 @@ export function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={['farmer']}>
             <SaleEntry />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/farmer/bulk"
+        element={
+          <ProtectedRoute allowedRoles={['farmer']}>
+            <BulkUpload />
           </ProtectedRoute>
         }
       />
