@@ -397,7 +397,6 @@ describe('Buyer Appeals & Alerts (Phase 8.1)', () => {
     ).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: /Retry loading alerts/ })).toBeInTheDocument()
   })
-
   it('surfaces a sanitized Bangla error toast when mark-notification-read fails', async () => {
     const user = userEvent.setup()
     server.use(
